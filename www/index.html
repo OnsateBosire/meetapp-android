@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    >
+
+    <meta name="theme-color" content="#09090f">
+
+    <title>MeetApp</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            background: #09090f;
+            overflow: hidden;
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        #loading {
+            position: fixed;
+            inset: 0;
+            background: #09090f;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            font-family: Arial, sans-serif;
+            z-index: 10;
+        }
+
+        .logo {
+            font-size: 36px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .subtitle {
+            margin-top: 12px;
+            color: #aaa;
+            font-size: 13px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="loading">
+        <div class="logo">MEETAPP</div>
+        <div class="subtitle">Connecting your world...</div>
+    </div>
+
+    <iframe
+        id="meetapp"
+        src="https://meetapp.pythonanywhere.com"
+        allow="camera; microphone; geolocation; autoplay; fullscreen"
+        allowfullscreen
+    ></iframe>
+
+    <script>
+        const frame = document.getElementById('meetapp');
+
+        frame.onload = function() {
+            document.getElementById('loading').style.display = 'none';
+        };
+    </script>
+
+</body>
+</html>
