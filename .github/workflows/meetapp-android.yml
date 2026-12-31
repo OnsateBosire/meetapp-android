@@ -1,0 +1,79 @@
+name: Build MeetApp Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/meetapp-android.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install dependencies
+        run: npm install
+      - name: Create Android project
+        run: npx cap add android
+      - name: Configure Firebase
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
+          else
+            echo "Firebase secret not configured; remote push delivery will be inactive."
+          fi
+      - name: Sync Capacitor plugins
+        run: npx cap sync android
+      - name: Configure Android camera, microphone and deep links
+        run: |
+          test -f scripts/patch-android.py
+          python scripts/patch-android.py
+          grep -q 'android.permission.CAMERA' android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.RECORD_AUDIO' android/app/src/main/AndroidManifest.xml
+          test -f android/app/src/main/java/com/margrens/meetapp/MainActivity.java
+      - name: Enable Firebase Gradle plugin when configured
+        run: |
+          if [ -f android/app/google-services.json ]; then
+            python - <<'PY'
+          from pathlib import Path
+          app = Path("android/app/build.gradle")
+          text = app.read_text()
+          if "com.google.gms.google-services" not in text:
+              app.write_text(text + "\napply plugin: 'com.google.gms.google-services'\n")
+          build = Path("android/build.gradle")
+          text = build.read_text()
+          if "com.google.gms:google-services" not in text:
+              marker = "dependencies {"
+              if marker in text:
+                  text = text.replace(marker, marker + "\n        classpath 'com.google.gms:google-services:4.4.2'", 1)
+                  build.write_text(text)
+          PY
+          fi
+      - name: Build debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MeetApp-Android-APK
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+          
